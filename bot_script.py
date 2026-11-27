@@ -975,9 +975,16 @@ class TelegramHandler:
             telegram_message = f"{subject}\n{body}"
 
             # ارسال به تلگرام
-            sent_msg = self.bot.send_message(
-                chat_id=CHAT_ID, text=telegram_message, parse_mode="Markdown"
-            )
+            try:
+                sent_msg = self.bot.send_message(
+                    chat_id=CHAT_ID, text=telegram_message, parse_mode="Markdown"
+                )
+            except BadRequest:
+                # اگر Markdown خطا داد، همان پیام را بدون قالب‌بندی بفرست
+                logging.warning(f"Markdown failed, resending as plain text: {telegram_message!r}")
+                sent_msg = self.bot.send_message(
+                    chat_id=CHAT_ID, text=telegram_message
+                )
 
             logging.info(f"{subject}")
 
