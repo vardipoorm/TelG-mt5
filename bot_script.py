@@ -1652,6 +1652,7 @@ def generate_and_send_report(
                     "symbol": deal.symbol,
                     "close_time": 0,
                     "trade_volume": 0.0,
+                    "open_time": 0,                    
                 }
 
             positions[position_id][
@@ -1664,6 +1665,8 @@ def generate_and_send_report(
                 # فقط حجم اولین معامله ورودی را به عنوان حجم کل پوزیشن در نظر می‌گیریم
                 if positions[position_id]["trade_volume"] == 0:
                     positions[position_id]["trade_volume"] = deal.volume
+                if positions[position_id]["open_time"] == 0:
+                    positions[position_id]["open_time"] = deal.time                    
             elif deal.entry in (
                 mt5.DEAL_ENTRY_OUT,
                 mt5.DEAL_ENTRY_OUT_BY,
@@ -1707,7 +1710,36 @@ def generate_and_send_report(
         sorted_positions = sorted(
             final_positions.items(), key=lambda item: item[1]["close_time"]
         )
+        # --- آمار مدت باز بودن و لات پوزیشن‌ها ---
+        lots_all = []
+        lots_long = []
+        durations = []
+        for _pid, _p in sorted_positions:
+            _lot = _p["trade_volume"]
+            lots_all.append(_lot)
+            if _p["open_time"] > 0:
+                _dur = _p["close_time"] - _p["open_time"]
+                durations.append(_dur)
+                if _dur > 180:
+                    lots_long.append(_lot)
 
+        def _fmt_duration(sec):
+            sec = int(round(sec))
+            h, rem = divmod(sec, 3600)
+            m, s = divmod(rem, 60)
+            if h > 0:
+                return f"{h}h {m:02d}m"
+            return f"{m}m {s:02d}s"
+
+        avg_duration_str = (
+            _fmt_duration(sum(durations) / len(durations)) if durations else "---"
+        )
+        total_lots = sum(lots_all)
+        avg_lots = total_lots / len(lots_all) if lots_all else 0.0
+        total_lots_long = sum(lots_long)
+        avg_lots_long = total_lots_long / len(lots_long) if lots_long else 0.0
+        long_count = len(lots_long)
+        all_positions_count = len(lots_all)
         # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
         # این بلوک کد را برای پیدا کردن تاریخ اولین ترید اضافه کنید
         # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
@@ -1981,8 +2013,12 @@ def generate_and_send_report(
                 f"بیشترین س،ض: ‎{max_profit:,.2f}‏|‎{max_loss:,.2f}$\n"
                 f"میانگین س،ض: ‎{avg_profit:,.2f}‏|‎{avg_loss:,.2f}$\n"
                 # f"میانگین ریوارد: ‎{(avg_profit / abs(avg_loss)) if avg_loss != 0 else '':.2f}\n"
-                f"⛷️میانگین ریوارد: ‎{reward_ratio_str}\n"
-                f"**ت. پوزیشن‌های بازه:**`{closed_trades_count}`\n"
+                f"میانگین ریوارد: ‎{reward_ratio_str}\n"
+                f"میانگین باز بودن پوزیشن‌ها: {avg_duration_str}\n"
+                f"مج..، میا.. لات: {avg_lots:.3f}/{total_lots:.2f}\n"
+                f"مج..، میا.. لات بیش از 3 د: {avg_lots_long:.3f}/{total_lots_long:.2f}\n"
+                f"تعداد پ باز بیش از 3 د، کل: {long_count}/{all_positions_count}\n"
+                f"**ت. پوزیشن‌های بازه:**{closed_trades_count}\n"
                 f"{broker_account_line}"
                 f"-------------------------------------------"
             )
