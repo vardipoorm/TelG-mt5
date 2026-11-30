@@ -2017,7 +2017,7 @@ def generate_and_send_report(
                 f"میانگین باز بودن پوزیشن‌ها: {avg_duration_str}\n"
                 f"مج..، میا.. لات: {avg_lots:.3f}/{total_lots:.2f}\n"
                 f"مج..، میا.. لات بیش از 3 د: {avg_lots_long:.3f}/{total_lots_long:.2f}\n"
-                f"تعداد پ باز بیش از 3 د، کل: {long_count}/{all_positions_count}\n"
+                f"تعداد پ باز بیش از 3 د: {long_count}/{all_positions_count}\n"
                 f"**ت. پوزیشن‌های بازه:**{closed_trades_count}\n"
                 f"{broker_account_line}"
                 f"-------------------------------------------"
